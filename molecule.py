@@ -47,17 +47,12 @@ def molecular_hamiltonian(
 
 
 def molecular_hamiltonian_num_preserved(
-    hmt_fo:of.FermionOperator, n_qubits:int, n_electrons:int, index: tuple[int] | None = None
+    hmt_fo:of.FermionOperator, n_qubits:int, n_electrons:int
 ) -> sp.sparse.csc_matrix:
     """Construct a number preserving sparse Hamiltonian (of.FermionOperator)
     """
 
-    if index is None:
-        n_removed = 0
-    else:
-        n_removed = len(index)
-
-    ref = ref_state(n_qubits, n_electrons, index)
+    ref = ref_state(n_qubits, n_electrons)
 
     # When a Slater determinant is the reference state,
     # set spin_preserving=True
@@ -65,7 +60,7 @@ def molecular_hamiltonian_num_preserved(
     hmt_num_preserved = oflinalg.get_number_preserving_sparse_operator(
         fermion_op=hmt_fo,
         num_qubits=n_qubits,
-        num_electrons=n_electrons - n_removed,
+        num_electrons=n_electrons,
         spin_preserving=True,
         reference_determinant=ref,
         # when excitation_level=None, 
@@ -76,26 +71,13 @@ def molecular_hamiltonian_num_preserved(
     return hmt_num_preserved
 
 
-def ref_state(
-    n_qubits:int, n_electrons:int, index: tuple[int] | None = None
-) -> np.ndarray:
+def ref_state(n_qubits:int, n_electrons:int) -> np.ndarray:
     """Generate a Hartree-Fock state as a reference state (np.ndarray(bool))
     
     e.g. |111100> (6 qubits, 4 electrons)
-         |110000> (6 qubits, 4 electrons, (1,3))
     """
 
-    n_removed = 0
-
-    if index is not None:
-        if len(set(index)) != len(index):
-            raise ValueError("Same electron is removed twice")
-        for i in index:
-            if i < 0 or i >= n_electrons:
-                raise ValueError("Unoccupied electron is removed")
-        n_removed = len(index)
-
-    return np.array([i < n_electrons - n_removed for i in range(n_qubits)])
+    return np.array([i < n_electrons for i in range(n_qubits)])
 
 
 def sd_vector(fci_dim:int, index:int) -> np.ndarray:
